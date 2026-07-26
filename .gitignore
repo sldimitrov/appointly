@@ -1,0 +1,14 @@
+# Root
+.idea/
+.vscode/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.venv/
+
+# Backend (also has its own .gitignore)
+backend/.env
+
+# Frontend
+frontend/node_modules/
+frontend/dist/

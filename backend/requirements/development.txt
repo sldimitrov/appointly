@@ -1,0 +1,6 @@
+-r base.txt
+-r testing.txt
+ruff>=0.9
+black>=25.1
+pre-commit>=4.1
+django-extensions>=3.2

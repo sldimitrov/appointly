@@ -1,0 +1,12 @@
+Django>=5.1,<5.3
+djangorestframework>=3.15
+djangorestframework-simplejwt>=5.4
+drf-spectacular>=0.28
+psycopg[binary]>=3.2
+redis>=5.2
+celery>=5.4
+django-celery-beat>=2.7
+django-environ>=0.12
+phonenumbers>=8.13
+twilio>=9.4
+gunicorn>=23.0
