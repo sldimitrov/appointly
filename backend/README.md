@@ -280,8 +280,17 @@ Test infrastructure: `conftest.py` provides `api_client`, `owner`, `business`, `
 
 The system operates on Bulgarian time: `TIME_ZONE = "Europe/Sofia"` (Django rendering, admin, Celery Beat) and new businesses default to `Europe/Sofia`. Because `USE_TZ = True`, PostgreSQL still stores all datetimes in UTC — the IANA zone (rather than a hardcoded UTC+3) means the EEST/EET daylight-saving switch is handled automatically. The API accepts and returns ISO-8601 datetimes with explicit offsets; naive datetimes are rejected.
 
+## Docker
+
+`backend/Dockerfile` builds a python:3.13-slim image (non-root user, gunicorn). The root-level `docker-compose.yml` runs the full stack — Postgres 17, Redis 7, API, Celery worker, Celery Beat:
+
+```bash
+docker compose up --build        # from the repo root
+```
+
+The API container runs migrations + collectstatic on start (`RUN_MIGRATIONS=1`); worker and beat wait for the API healthcheck. Static files are served by WhiteNoise. All settings are overridable via environment variables (or a root `.env`) — set `SECRET_KEY`, `ALLOWED_HOSTS`, `SECURE_SSL_REDIRECT=True`, and the Twilio vars + `NOTIFICATION_PROVIDER=apps.notifications.providers.twilio.TwilioProvider` for production.
+
 ## Not Yet Implemented
 
-- Docker / docker-compose packaging (Dockerfile, Postgres/Redis/worker/beat services) — planned as the final step.
 - Review API endpoints (the `Review` model and admin exist; no public CRUD yet).
 - Email provider (the `email` channel exists on the model; `TwilioProvider` handles SMS/WhatsApp, `ConsoleProvider` accepts everything).
