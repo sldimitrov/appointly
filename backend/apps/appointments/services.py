@@ -87,9 +87,8 @@ class AppointmentService:
             status=data.get("status", AppointmentStatus.SCHEDULED),
         )
         appointment.full_clean()
-        appointment.save()
+        appointment.save()  # triggers the reminder-scheduling signal (see signals.py)
 
-        NotificationService.schedule_reminder(appointment)
         logger.info("Appointment %s created for business %s", appointment.pk, business.pk)
         return appointment
 

@@ -1,0 +1,90 @@
+# Appointly full stack: Postgres + Redis + API + Celery worker + Celery Beat.
+#
+#   docker compose up --build
+#
+# Defaults work out of the box for local use; override via a root .env file
+# or real environment variables (Coolify injects them the same way).
+
+x-app-env: &app_env
+  # Hardcoded, not read from the host shell: Docker must always run
+  # production settings, regardless of any DJANGO_SETTINGS_MODULE you've
+  # exported locally for running manage.py outside Docker.
+  DJANGO_SETTINGS_MODULE: config.settings.production
+  SECRET_KEY: ${SECRET_KEY:-local-compose-secret-change-in-production}
+  ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost,127.0.0.1}
+  SECURE_SSL_REDIRECT: ${SECURE_SSL_REDIRECT:-False} # set True behind a TLS proxy
+  DATABASE_URL: postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-admin123}@db:5432/${POSTGRES_DB:-appointly}
+  REDIS_URL: redis://redis:6379/0
+  CELERY_BROKER_URL: redis://redis:6379/1
+  # Console provider logs messages; switch to TwilioProvider + set the
+  # TWILIO_* vars when you have credentials.
+  NOTIFICATION_PROVIDER: ${NOTIFICATION_PROVIDER:-apps.notifications.providers.console.ConsoleProvider}
+  TWILIO_ACCOUNT_SID: ${TWILIO_ACCOUNT_SID:-}
+  TWILIO_AUTH_TOKEN: ${TWILIO_AUTH_TOKEN:-}
+  TWILIO_FROM_NUMBER: ${TWILIO_FROM_NUMBER:-}
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-appointly}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-admin123}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-appointly}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  api:
+    build: ./backend
+    environment:
+      <<: *app_env
+      RUN_MIGRATIONS: "1"
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8000/api/schema/"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
+
+  worker:
+    build: ./backend
+    command: celery -A config worker -l info --concurrency=2
+    environment: *app_env
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+  beat:
+    build: ./backend
+    command: celery -A config beat -l info
+    environment: *app_env
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  pgdata:

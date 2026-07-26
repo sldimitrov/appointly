@@ -10,3 +10,4 @@ django-environ>=0.12
 phonenumbers>=8.13
 twilio>=9.4
 gunicorn>=23.0
+whitenoise>=6.8
