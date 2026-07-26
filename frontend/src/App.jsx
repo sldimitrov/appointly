@@ -2,19 +2,22 @@ import { useCallback, useEffect, useState } from "react";
 import { api, errorLines, getTokens, login, logout } from "./api.js";
 import AppointmentForm from "./components/AppointmentForm.jsx";
 import AppointmentList from "./components/AppointmentList.jsx";
-import CustomerQuickAdd from "./components/CustomerQuickAdd.jsx";
+import BottomNav from "./components/BottomNav.jsx";
 import Login from "./components/Login.jsx";
 
 export default function App() {
   const [user, setUser] = useState(null);
   const [booting, setBooting] = useState(true);
+  const [tab, setTab] = useState("appointments");
   const [appointments, setAppointments] = useState([]);
   const [customers, setCustomers] = useState([]);
   const [employees, setEmployees] = useState([]);
   const [services, setServices] = useState([]);
   const [error, setError] = useState(null);
+  const [refreshing, setRefreshing] = useState(false);
 
   const loadAll = useCallback(async () => {
+    setRefreshing(true);
     try {
       const [appts, custs, emps, svcs] = await Promise.all([
         api("/api/v1/appointments/"),
@@ -29,6 +32,8 @@ export default function App() {
       setError(null);
     } catch (err) {
       setError(errorLines(err));
+    } finally {
+      setRefreshing(false);
     }
   }, []);
 
@@ -59,51 +64,59 @@ export default function App() {
     setUser(null);
   }
 
-  if (booting) return <div className="center muted">Loading…</div>;
+  async function handleCreated() {
+    await loadAll();
+    setTab("appointments");
+  }
+
+  if (booting) return <div className="center muted">Зареждане…</div>;
   if (!user) return <Login onLogin={handleLogin} />;
 
   return (
     <div className="shell">
       <header className="topbar">
-        <h1>Appointly</h1>
-        <div>
-          <span className="muted">Signed in as {user.username}</span>
+        <span className="brand">Appointly</span>
+        <div className="topbar-actions">
+          <button className="icon-btn" onClick={loadAll} aria-label="Опресни" title="Опресни">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              className={refreshing ? "spin" : ""}
+            >
+              <path d="M21 12a9 9 0 1 1-3-6.7" strokeLinecap="round" />
+              <path d="M21 4v5h-5" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
           <button className="ghost" onClick={handleLogout}>
-            Log out
+            Изход
           </button>
         </div>
       </header>
 
-      {error && (
-        <div className="banner error">
-          {error.map((line, i) => (
-            <div key={i}>{line}</div>
-          ))}
-        </div>
-      )}
+      <main className="content">
+        {error && (
+          <div className="banner error">
+            {error.map((line, i) => (
+              <div key={i}>{line}</div>
+            ))}
+          </div>
+        )}
 
-      <main className="grid">
-        <section className="card">
-          <h2>New appointment</h2>
+        {tab === "appointments" ? (
+          <AppointmentList appointments={appointments} onChanged={loadAll} />
+        ) : (
           <AppointmentForm
             customers={customers}
             employees={employees}
             services={services}
-            onCreated={loadAll}
+            onCreated={handleCreated}
           />
-          <hr />
-          <h3>Quick-add customer</h3>
-          <CustomerQuickAdd onCreated={loadAll} />
-          <p className="muted small">
-            Employees and services are managed in the Django admin.
-          </p>
-        </section>
-
-        <section className="card wide">
-          <h2>Appointments</h2>
-          <AppointmentList appointments={appointments} onChanged={loadAll} />
-        </section>
+        )}
       </main>
+
+      <BottomNav active={tab} onChange={setTab} />
     </div>
   );
 }

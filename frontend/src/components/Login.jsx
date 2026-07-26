@@ -21,20 +21,26 @@ export default function Login({ onLogin }) {
   }
 
   return (
-    <div className="center">
-      <form className="card login" onSubmit={submit}>
-        <h1>Appointly</h1>
-        <p className="muted">Sign in with your owner account</p>
+    <div className="auth-screen">
+      <form className="auth-card" onSubmit={submit}>
+        <div className="brand">Appointly</div>
+        <p className="muted">Влезте с профила си на собственик</p>
         <label>
-          Username
-          <input value={username} onChange={(e) => setUsername(e.target.value)} required />
+          Потребителско име
+          <input
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+            autoComplete="username"
+            required
+          />
         </label>
         <label>
-          Password
+          Парола
           <input
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
+            autoComplete="current-password"
             required
           />
         </label>
@@ -45,7 +51,9 @@ export default function Login({ onLogin }) {
             ))}
           </div>
         )}
-        <button disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button>
+        <button className="primary-btn" disabled={busy}>
+          {busy ? "Влизане…" : "Вход"}
+        </button>
       </form>
     </div>
   );
