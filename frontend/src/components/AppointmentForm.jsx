@@ -11,7 +11,6 @@ export default function AppointmentForm({ customers, employees, services, onCrea
   const [service, setService] = useState("");
   const [start, setStart] = useState("");
   const [error, setError] = useState(null);
-  const [success, setSuccess] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const selectedService = services.find((s) => s.id === service);
@@ -20,7 +19,6 @@ export default function AppointmentForm({ customers, employees, services, onCrea
     e.preventDefault();
     setBusy(true);
     setError(null);
-    setSuccess(false);
     try {
       let customerId = customer;
       if (customerMode === "new") {
@@ -51,7 +49,6 @@ export default function AppointmentForm({ customers, employees, services, onCrea
       setLastName("");
       setPhone("");
       setCustomerMode("existing");
-      setSuccess(true);
       onCreated();
     } catch (err) {
       setError(errorLines(err));
@@ -62,8 +59,6 @@ export default function AppointmentForm({ customers, employees, services, onCrea
 
   return (
     <form onSubmit={submit} className="stack">
-      <h2 className="section-title">Нов час</h2>
-
       <div className="segmented">
         <button
           type="button"
@@ -162,8 +157,6 @@ export default function AppointmentForm({ customers, employees, services, onCrea
           ))}
         </div>
       )}
-      {success && !error && <div className="banner success">Часът е запазен успешно.</div>}
-
       <button className="primary-btn" disabled={busy}>
         {busy ? "Запазване…" : "Запази часа"}
       </button>

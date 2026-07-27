@@ -9,6 +9,7 @@
   --accent-soft: #eaf1ff;
   --danger: #d64545;
   --success: #1e9e5a;
+  --warn: #8a6d1a;
   font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
 }
 
@@ -29,6 +30,7 @@ body {
 /* ---------- App shell ---------- */
 
 .shell {
+  position: relative;
   display: flex;
   flex-direction: column;
   min-height: 100vh;
@@ -43,6 +45,10 @@ body {
     border-radius: 20px;
     box-shadow: 0 4px 30px rgba(20, 30, 50, 0.08);
     overflow: hidden;
+    /* Establishes a containing block so position:fixed children (FAB,
+       bottom sheets) stay pinned to this phone-sized frame instead of the
+       whole browser window. */
+    transform: translateZ(0);
   }
 }
 
@@ -81,10 +87,26 @@ body {
   flex: 1;
   min-width: 0;
   padding: 16px;
-  padding-bottom: 90px; /* clears the fixed bottom nav */
+  padding-bottom: 96px; /* clears the fixed bottom nav + FAB */
   overflow-x: hidden;
   overflow-y: auto;
 }
+
+.pull-indicator {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  transition: height 0.2s ease;
+}
+.spinner {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 3px solid var(--accent-soft);
+  border-top-color: var(--accent);
+}
+.spinner.spin { animation: spin 0.7s linear infinite; }
 
 /* ---------- Bottom nav ---------- */
 
@@ -113,13 +135,63 @@ body {
   border: none;
   background: transparent;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 600;
   border-radius: 12px;
   cursor: pointer;
 }
 .nav-tab.active { color: var(--accent); background: var(--accent-soft); }
-.nav-icon svg { width: 22px; height: 22px; }
+.nav-icon svg { width: 21px; height: 21px; }
+
+/* ---------- Floating action button ---------- */
+
+.fab {
+  position: fixed;
+  right: 18px;
+  bottom: 84px;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  border: none;
+  background: var(--accent);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 8px 20px rgba(47, 111, 237, 0.4);
+  cursor: pointer;
+  z-index: 11;
+}
+.fab svg { width: 24px; height: 24px; }
+.fab:active { transform: scale(0.94); }
+
+/* ---------- Bottom sheet ---------- */
+
+.sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(10, 16, 28, 0.45);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  z-index: 50;
+}
+.sheet-panel {
+  width: 100%;
+  max-width: 480px;
+  background: var(--surface);
+  border-radius: 20px 20px 0 0;
+  padding: 10px 18px calc(20px + env(safe-area-inset-bottom));
+  max-height: 86vh;
+  overflow-y: auto;
+  animation: sheet-up 0.22s ease-out;
+}
+@keyframes sheet-up {
+  from { transform: translateY(24px); opacity: 0.6; }
+  to { transform: none; opacity: 1; }
+}
+.sheet-handle { width: 36px; height: 4px; border-radius: 999px; background: var(--line); margin: 6px auto 14px; }
+.sheet-title { margin: 0 0 14px; font-size: 18px; }
 
 /* ---------- Auth screen ---------- */
 
@@ -181,12 +253,9 @@ input, select {
   min-height: 46px;
 }
 input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
-
-/* Long option text (service names) shouldn't force the closed select wider
-   than its container; it can still wrap/scroll in the native open dropdown. */
 select { text-overflow: ellipsis; }
 
-.section-title { margin: 0; font-size: 18px; }
+.search-input { min-height: 44px; }
 
 .primary-btn {
   padding: 13px 16px;
@@ -212,6 +281,7 @@ button.ghost {
   font-weight: 600;
   cursor: pointer;
 }
+.danger-btn { color: var(--danger); border-color: var(--danger); text-align: center; justify-content: center; display: flex; }
 
 /* Existing/new customer toggle */
 .segmented {
@@ -246,12 +316,122 @@ button.ghost {
 .muted { color: var(--muted); }
 .small { font-size: 12.5px; }
 
-/* ---------- Appointment list ---------- */
+/* ---------- Avatar ---------- */
+
+.avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 15px;
+  color: #fff;
+  flex-shrink: 0;
+}
+.avatar.a1 { background: #2f6fed; }
+.avatar.a2 { background: #8a5cf6; }
+.avatar.a3 { background: #e0824c; }
+.avatar.a4 { background: #1e9e5a; }
+.avatar.a5 { background: #d64545; }
+.avatar.a6 { background: #0891b2; }
+
+/* ---------- Counts row / chip filter ---------- */
+
+.counts-row { display: flex; gap: 8px; }
+.count-chip {
+  flex: 1;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: 12px;
+  padding: 10px 6px;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.count-chip.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+.count-num {
+  font-size: 11px;
+  font-weight: 800;
+  background: rgba(0, 0, 0, 0.08);
+  padding: 1px 6px;
+  border-radius: 999px;
+}
+.count-chip.active .count-num { background: rgba(255, 255, 255, 0.25); }
+
+/* ---------- Next-up banner ---------- */
+
+.next-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: 12px;
+  padding: 12px 14px;
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.next-banner-tag {
+  font-weight: 800;
+  font-size: 10.5px;
+  text-transform: uppercase;
+  background: rgba(255, 255, 255, 0.25);
+  padding: 2px 8px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+.next-tag {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--accent);
+  text-transform: uppercase;
+  margin: 0 0 4px 4px;
+}
+
+/* ---------- Now divider ---------- */
+
+.now-divider {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin: 2px 0;
+}
+.now-divider::before, .now-divider::after {
+  content: "";
+  flex: 1;
+  height: 2px;
+  background: var(--accent);
+  opacity: 0.35;
+}
+
+.past-item .appt-card { opacity: 0.55; }
+
+/* ---------- Appointment cards ---------- */
 
 .empty-state {
   text-align: center;
-  padding: 60px 20px;
+  padding: 50px 20px;
   color: var(--muted);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
 }
 .empty-state p { margin: 4px 0; }
 
@@ -264,47 +444,106 @@ button.ghost {
 }
 .day-heading:first-child { margin-top: 0; }
 
-.card-list { display: flex; flex-direction: column; gap: 10px; }
+.card-list { display: flex; flex-direction: column; gap: 12px; }
 
 .appt-card {
+  position: relative;
+  display: flex;
+  gap: 12px;
   background: var(--surface);
-  border-radius: 14px;
-  padding: 14px;
-  box-shadow: 0 1px 3px rgba(20, 30, 50, 0.06);
+  border-radius: 16px;
+  padding: 14px 14px 14px 18px;
+  box-shadow: 0 1px 3px rgba(20, 30, 50, 0.07);
+  cursor: pointer;
 }
-.appt-card-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 8px;
+.appt-card::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 10px;
+  bottom: 10px;
+  width: 4px;
+  border-radius: 4px;
 }
-.appt-time { font-size: 16px; font-weight: 700; }
-.appt-line { font-size: 14px; margin-top: 2px; }
-.appt-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 12px;
-  padding-top: 10px;
-  border-top: 1px solid var(--line);
+.appt-card.accent-scheduled::before { background: #e0a51c; }
+.appt-card.accent-confirmed::before { background: #2f6fed; }
+.appt-card.accent-completed::before { background: #39424f; }
+.appt-card.accent-cancelled::before { background: #9aa2af; }
+.appt-card.accent-no_show::before { background: #d64545; }
+
+.appt-card.tone-soon { box-shadow: 0 0 0 2px rgba(224, 165, 28, 0.35), 0 1px 3px rgba(20, 30, 50, 0.06); }
+.appt-card.tone-overdue { box-shadow: 0 0 0 2px rgba(214, 69, 69, 0.35), 0 1px 3px rgba(20, 30, 50, 0.06); }
+.appt-card.tone-ongoing { box-shadow: 0 0 0 2px rgba(30, 158, 90, 0.3), 0 1px 3px rgba(20, 30, 50, 0.06); }
+
+.appt-main { flex: 1; min-width: 0; }
+.appt-card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 2px; }
+.appt-time { font-size: 20px; font-weight: 800; line-height: 1.15; }
+.appt-duration { margin-top: 1px; }
+.appt-line {
+  font-size: 14px;
+  margin-top: 3px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.chip-btn {
+.time-context {
+  display: inline-block;
+  font-size: 11.5px;
+  font-weight: 700;
+  margin: 4px 0 2px;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+.time-context.soon { background: #fff4d6; color: var(--warn); }
+.time-context.ongoing { background: #e2f6e9; color: #1e7d43; }
+.time-context.overdue { background: #fdecea; color: #c0392b; }
+
+.phone-link {
+  color: var(--accent);
+  font-size: 13.5px;
+  text-decoration: none;
+  font-weight: 600;
+  display: inline-block;
+}
+.copied-tag {
+  margin-left: 6px;
+  font-size: 11px;
+  background: var(--success);
+  color: #fff;
+  padding: 1px 6px;
+  border-radius: 999px;
+}
+
+.appt-actions { display: flex; gap: 8px; margin-top: 10px; }
+.primary-chip {
+  flex: 1;
+  border: none;
+  border-radius: 10px;
+  padding: 10px 12px;
+  font: inherit;
+  font-weight: 700;
+  font-size: 13px;
+  min-height: 40px;
+  cursor: pointer;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.primary-chip.completed { background: #e2f6e9; color: #1e7d43; }
+.primary-chip:disabled { opacity: 0.5; }
+
+.more-chip {
   border: 1px solid var(--line);
   background: var(--surface);
-  border-radius: 999px;
-  padding: 8px 13px;
+  border-radius: 10px;
+  padding: 10px 14px;
   font: inherit;
-  font-size: 12.5px;
   font-weight: 600;
-  min-height: 36px;
+  font-size: 13px;
+  min-height: 40px;
   cursor: pointer;
-  color: var(--ink);
+  color: var(--muted);
 }
-.chip-btn:disabled { opacity: 0.5; }
-.chip-btn.confirmed { color: var(--accent); border-color: var(--accent); }
-.chip-btn.completed { color: var(--success); border-color: var(--success); }
-.chip-btn.cancelled, .chip-btn.no_show { color: var(--danger); border-color: var(--danger); }
 
 .badge {
   display: inline-flex;
@@ -314,10 +553,88 @@ button.ghost {
   border-radius: 999px;
   font-size: 12px;
   font-weight: 700;
+  flex-shrink: 0;
 }
 .badge .dot { width: 6px; height: 6px; border-radius: 999px; background: currentColor; }
-.badge.scheduled { background: #fff4d6; color: #8a6d1a; }
+.badge.scheduled { background: #fff4d6; color: var(--warn); }
 .badge.confirmed { background: #e0ecff; color: #1d4fb8; }
-.badge.completed { background: #e2f6e9; color: #1e7d43; }
+.badge.completed { background: #e7e9ec; color: #39424f; }
 .badge.cancelled { background: #f2f3f5; color: #6b7686; }
 .badge.no_show { background: #fdecea; color: #c0392b; }
+
+/* ---------- Appointment details sheet ---------- */
+
+.details-block { padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.details-block:last-of-type { border-bottom: none; }
+.details-time { font-size: 24px; font-weight: 800; }
+.details-label { font-size: 11.5px; text-transform: uppercase; color: var(--muted); font-weight: 700; margin-top: 8px; }
+.details-value { font-size: 15px; font-weight: 600; margin-bottom: 2px; }
+.details-actions { display: flex; flex-direction: column; gap: 8px; padding-top: 4px; }
+.sheet-action {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: 12px;
+  padding: 13px;
+  font: inherit;
+  font-weight: 700;
+  font-size: 14px;
+  min-height: 48px;
+  cursor: pointer;
+  color: var(--ink);
+}
+.sheet-action.confirmed { color: var(--accent); border-color: var(--accent); }
+.sheet-action.completed { color: var(--success); border-color: var(--success); }
+.sheet-action.cancelled, .sheet-action.no_show { color: var(--danger); border-color: var(--danger); }
+
+/* ---------- Calendar screen ---------- */
+
+.date-strip {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  -webkit-overflow-scrolling: touch;
+}
+.date-chip {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: 12px;
+  padding: 8px 12px;
+  min-width: 46px;
+  font: inherit;
+  cursor: pointer;
+  color: var(--ink);
+}
+.date-chip-dow { font-size: 11px; text-transform: uppercase; color: var(--muted); }
+.date-chip-num { font-size: 16px; font-weight: 700; }
+.date-chip.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+.date-chip.active .date-chip-dow { color: rgba(255, 255, 255, 0.8); }
+
+/* ---------- Clients screen ---------- */
+
+.clients-header { display: flex; gap: 8px; }
+.client-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--surface);
+  border-radius: 14px;
+  padding: 12px 14px;
+  box-shadow: 0 1px 3px rgba(20, 30, 50, 0.06);
+}
+
+/* ---------- More screen ---------- */
+
+.more-card {
+  background: var(--surface);
+  border-radius: 14px;
+  padding: 14px;
+  box-shadow: 0 1px 3px rgba(20, 30, 50, 0.06);
+}
+.more-label { font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); font-weight: 700; margin-bottom: 2px; }
+.more-value { font-size: 15px; font-weight: 600; }

@@ -1,34 +1,44 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, errorLines, getTokens, login, logout } from "./api.js";
 import AppointmentForm from "./components/AppointmentForm.jsx";
-import AppointmentList from "./components/AppointmentList.jsx";
 import BottomNav from "./components/BottomNav.jsx";
+import BottomSheet from "./components/BottomSheet.jsx";
+import CalendarScreen from "./components/CalendarScreen.jsx";
+import ClientsScreen from "./components/ClientsScreen.jsx";
+import FloatingActionButton from "./components/FloatingActionButton.jsx";
 import Login from "./components/Login.jsx";
+import MoreScreen from "./components/MoreScreen.jsx";
+import PullToRefresh from "./components/PullToRefresh.jsx";
+import TodayScreen from "./components/TodayScreen.jsx";
 
 export default function App() {
   const [user, setUser] = useState(null);
   const [booting, setBooting] = useState(true);
-  const [tab, setTab] = useState("appointments");
+  const [tab, setTab] = useState("today");
+  const [bookingOpen, setBookingOpen] = useState(false);
   const [appointments, setAppointments] = useState([]);
   const [customers, setCustomers] = useState([]);
   const [employees, setEmployees] = useState([]);
   const [services, setServices] = useState([]);
+  const [business, setBusiness] = useState(null);
   const [error, setError] = useState(null);
   const [refreshing, setRefreshing] = useState(false);
 
   const loadAll = useCallback(async () => {
     setRefreshing(true);
     try {
-      const [appts, custs, emps, svcs] = await Promise.all([
+      const [appts, custs, emps, svcs, businesses] = await Promise.all([
         api("/api/v1/appointments/"),
         api("/api/v1/customers/"),
         api("/api/v1/employees/"),
         api("/api/v1/services/"),
+        api("/api/v1/businesses/"),
       ]);
       setAppointments(appts.results);
       setCustomers(custs.results);
       setEmployees(emps.results.filter((e) => e.active));
       setServices(svcs.results.filter((s) => s.active));
+      setBusiness(businesses.results?.[0] ?? null);
       setError(null);
     } catch (err) {
       setError(errorLines(err));
@@ -64,9 +74,9 @@ export default function App() {
     setUser(null);
   }
 
-  async function handleCreated() {
+  async function handleBooked() {
+    setBookingOpen(false);
     await loadAll();
-    setTab("appointments");
   }
 
   if (booting) return <div className="center muted">Зареждане…</div>;
@@ -75,7 +85,7 @@ export default function App() {
   return (
     <div className="shell">
       <header className="topbar">
-        <span className="brand">Appointly</span>
+        <span className="brand">График</span>
         <div className="topbar-actions">
           <button className="icon-btn" onClick={loadAll} aria-label="Опресни" title="Опресни">
             <svg
@@ -89,13 +99,10 @@ export default function App() {
               <path d="M21 4v5h-5" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </button>
-          <button className="ghost" onClick={handleLogout}>
-            Изход
-          </button>
         </div>
       </header>
 
-      <main className="content">
+      <PullToRefresh onRefresh={loadAll} className="content">
         {error && (
           <div className="banner error">
             {error.map((line, i) => (
@@ -104,19 +111,33 @@ export default function App() {
           </div>
         )}
 
-        {tab === "appointments" ? (
-          <AppointmentList appointments={appointments} onChanged={loadAll} />
-        ) : (
-          <AppointmentForm
-            customers={customers}
-            employees={employees}
-            services={services}
-            onCreated={handleCreated}
+        {tab === "today" && (
+          <TodayScreen
+            appointments={appointments}
+            onChanged={loadAll}
+            onCreateClick={() => setBookingOpen(true)}
           />
         )}
-      </main>
+        {tab === "calendar" && (
+          <CalendarScreen appointments={appointments} onChanged={loadAll} />
+        )}
+        {tab === "clients" && <ClientsScreen customers={customers} onChanged={loadAll} />}
+        {tab === "more" && (
+          <MoreScreen user={user} business={business} onLogout={handleLogout} />
+        )}
+      </PullToRefresh>
 
+      <FloatingActionButton onClick={() => setBookingOpen(true)} />
       <BottomNav active={tab} onChange={setTab} />
+
+      <BottomSheet open={bookingOpen} onClose={() => setBookingOpen(false)} title="Нов час">
+        <AppointmentForm
+          customers={customers}
+          employees={employees}
+          services={services}
+          onCreated={handleBooked}
+        />
+      </BottomSheet>
     </div>
   );
 }

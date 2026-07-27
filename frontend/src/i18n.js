@@ -24,6 +24,17 @@ export const TRANSITION_LABELS = {
   no_show: "Не се яви",
 };
 
+// The single most common next step per status — rendered as the prominent
+// button on the card. Everything else in TRANSITIONS[status] goes in the
+// "Още" (more) menu.
+export const PRIMARY_TRANSITION = {
+  scheduled: "confirmed",
+  confirmed: "completed",
+  completed: null,
+  cancelled: null,
+  no_show: null,
+};
+
 // Translates API field names in error responses; the message text itself
 // still comes from the backend (currently English).
 export const FIELD_LABELS = {
