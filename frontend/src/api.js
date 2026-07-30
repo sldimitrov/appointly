@@ -1,6 +1,8 @@
 // Tiny API client for the Appointly backend.
 // Uses the Vite dev proxy, so all paths are relative (/api/...).
 
+import { FIELD_LABELS } from "./i18n.js";
+
 const TOKEN_KEY = "appointly.tokens";
 
 export function getTokens() {
@@ -78,12 +80,16 @@ export function logout() {
   setTokens(null);
 }
 
-// Flatten a DRF error body into readable lines.
+// Flatten a DRF error body into readable lines. Field names are translated
+// to Bulgarian via FIELD_LABELS; the backend's message text is passed
+// through as-is (currently English).
 export function errorLines(err) {
-  if (!(err instanceof ApiError) || !err.data) return ["Something went wrong."];
+  if (!(err instanceof ApiError) || !err.data) return ["Нещо се обърка. Опитайте отново."];
   if (typeof err.data === "string") return [err.data];
   if (err.data.detail) return [String(err.data.detail)];
-  return Object.entries(err.data).map(
-    ([field, msgs]) => `${field}: ${Array.isArray(msgs) ? msgs.join(" ") : msgs}`
-  );
+  return Object.entries(err.data).map(([field, msgs]) => {
+    const label = FIELD_LABELS[field] || field;
+    const text = Array.isArray(msgs) ? msgs.join(" ") : msgs;
+    return `${label}: ${text}`;
+  });
 }
